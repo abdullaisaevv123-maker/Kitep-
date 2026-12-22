@@ -1,0 +1,477 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'abdullaisaevv123@gmail.com';
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isCloudinaryRawUrl(url) {
+      return url is string &&
+        url.size() <= 500 &&
+        url.matches('^https://res\\.cloudinary\\.com/[a-zA-Z0-9_\\-]+/raw/upload/.+$');
+    }
+
+    function isValidUserProfilePrefs(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.language in ['KY', 'RU', 'UZ'] &&
+        data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+        data.soundEnabled is bool &&
+        data.vibrationEnabled is bool &&
+        data.readerFontSizeSp is number && data.readerFontSizeSp >= 13 && data.readerFontSizeSp <= 24 &&
+        data.readerTheme in ['LIGHT', 'SEPIA', 'DARK'] &&
+        data.readerUseSerif is bool &&
+        data.readerLineSpacing in ['COMPACT', 'COMFORT', 'WIDE'] &&
+        data.lastReadChapterId is string && data.lastReadChapterId.size() >= 1 && data.lastReadChapterId.size() <= 64 &&
+        data.disclaimerAccepted is bool &&
+        (!('onboardingCompleted' in data) || data.onboardingCompleted is bool) &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80)) &&
+        (!('age' in data) || (data.age is int && data.age >= 0 && data.age <= 120)) &&
+        (!('country' in data) || (data.country is string && data.country.size() <= 80)) &&
+        (!('region' in data) || (data.region is string && data.region.size() <= 80)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 160)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCompletedDay(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.weekNumber is int && data.weekNumber >= 1 && data.weekNumber <= 5 &&
+        data.dayIndex is int && data.dayIndex >= 0 && data.dayIndex <= 6 &&
+        isValidTimestamp(data.completedAt);
+    }
+
+    function isValidMeasurement(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.lengthCm is number && data.lengthCm > 0 && data.lengthCm <= 100 &&
+        data.girthCm is number && data.girthCm > 0 && data.girthCm <= 100 &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidBookmark(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidTimestamp(data.savedAt);
+    }
+
+    function isValidReadingProgress(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.lastBlockIndex is int && data.lastBlockIndex >= 0 && data.lastBlockIndex <= 10000 &&
+        data.totalBlocks is int && data.totalBlocks >= 1 && data.totalBlocks <= 10000 &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSharedPdf(data, userId) {
+      return data.uploadedByUid is string && data.uploadedByUid == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+        (!('previewText' in data) || (data.previewText is string && data.previewText.size() <= 600)) &&
+        (!('priceKgs' in data) || (data.priceKgs is int && data.priceKgs >= 0 && data.priceKgs <= 1000000)) &&
+        isCloudinaryRawUrl(data.secureUrl) &&
+        data.publicId is string && data.publicId.size() >= 1 && data.publicId.size() <= 256 &&
+        data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 5000 &&
+        data.fileSizeBytes is int && data.fileSizeBytes >= 1 && data.fileSizeBytes <= 104857600 &&
+        data.language in ['KY', 'RU', 'UZ'] &&
+        data.isAdultContent is bool &&
+        (!('coverThumbBase64' in data) || (data.coverThumbBase64 is string && data.coverThumbBase64.size() <= 60000)) &&
+        (!('coverImageUrl' in data) || isCloudinaryRawUrl(data.coverImageUrl)) &&
+        (!('uploadedByName' in data) || (data.uploadedByName is string && data.uploadedByName.size() <= 80)) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSharedVideo(data, userId) {
+      return data.uploadedByUid is string && data.uploadedByUid == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+        (!('previewText' in data) || (data.previewText is string && data.previewText.size() <= 600)) &&
+        (!('priceKgs' in data) || (data.priceKgs is int && data.priceKgs >= 0 && data.priceKgs <= 1000000)) &&
+        isCloudinaryRawUrl(data.videoUrl) &&
+        data.videoPublicId is string && data.videoPublicId.size() >= 1 && data.videoPublicId.size() <= 256 &&
+        data.fileSizeBytes is int && data.fileSizeBytes >= 1 && data.fileSizeBytes <= 104857600 &&
+        (!('durationSec' in data) || (data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 7200)) &&
+        data.language in ['KY', 'RU', 'UZ'] &&
+        data.isAdultContent is bool &&
+        (!('coverImageUrl' in data) || isCloudinaryRawUrl(data.coverImageUrl)) &&
+        (!('coverThumbBase64' in data) || (data.coverThumbBase64 is string && data.coverThumbBase64.size() <= 60000)) &&
+        (!('uploadedByName' in data) || (data.uploadedByName is string && data.uploadedByName.size() <= 80)) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSharedCourse(data, userId) {
+      return data.uploadedByUid is string && data.uploadedByUid == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 600 &&
+        (!('previewText' in data) || (data.previewText is string && data.previewText.size() <= 600)) &&
+        (!('priceKgs' in data) || (data.priceKgs is int && data.priceKgs >= 0 && data.priceKgs <= 1000000)) &&
+        (!('instructions' in data) || (data.instructions is string && data.instructions.size() <= 4000)) &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 300 &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 60)) &&
+        data.language in ['KY', 'RU', 'UZ'] &&
+        data.isAdultContent is bool &&
+        (!('imageUrl' in data) || isCloudinaryRawUrl(data.imageUrl)) &&
+        (!('imagePublicId' in data) || (data.imagePublicId is string && data.imagePublicId.size() <= 256)) &&
+        (!('imageThumbBase64' in data) || (data.imageThumbBase64 is string && data.imageThumbBase64.size() <= 60000)) &&
+        (!('uploadedByName' in data) || (data.uploadedByName is string && data.uploadedByName.size() <= 80)) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function contentCollectionFor(itemType) {
+      return itemType == 'PDF' ? 'sharedPdfs'
+        : (itemType == 'VIDEO' ? 'sharedVideos' : 'sharedCourses');
+    }
+
+    function isValidPaymentSettings(data) {
+      return (!('mbankNumber' in data) || (data.mbankNumber is string && data.mbankNumber.size() <= 40)) &&
+        (!('mbankName' in data) || (data.mbankName is string && data.mbankName.size() <= 80)) &&
+        (!('obankNumber' in data) || (data.obankNumber is string && data.obankNumber.size() <= 40)) &&
+        (!('obankName' in data) || (data.obankName is string && data.obankName.size() <= 80)) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 400)) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTopUpRequestCreate(data, uid) {
+      return data.userId is string && data.userId == uid &&
+        data.bank in ['MBANK', 'OBANK'] &&
+        data.amountKgs is int && data.amountKgs >= 10 && data.amountKgs <= 1000000 &&
+        data.status == 'PENDING' &&
+        (!('userName' in data) || (data.userName is string && data.userName.size() <= 80)) &&
+        (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 120)) &&
+        (!('senderPhone' in data) || (data.senderPhone is string && data.senderPhone.size() <= 40)) &&
+        (!('receiptUrl' in data) || isCloudinaryRawUrl(data.receiptUrl)) &&
+        (!('receiptThumbBase64' in data) || (data.receiptThumbBase64 is string && data.receiptThumbBase64.size() <= 60000)) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    match /users/{userId}/profile/{docId} {
+      allow get: if isOwner(userId) && docId == 'settings';
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        docId == 'settings' &&
+        incoming().keys().hasAll([
+          'userId', 'language', 'themeMode', 'soundEnabled', 'vibrationEnabled',
+          'readerFontSizeSp', 'readerTheme', 'readerUseSerif', 'readerLineSpacing',
+          'lastReadChapterId', 'disclaimerAccepted', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'language', 'themeMode', 'soundEnabled', 'vibrationEnabled',
+          'readerFontSizeSp', 'readerTheme', 'readerUseSerif', 'readerLineSpacing',
+          'lastReadChapterId', 'disclaimerAccepted',
+          'onboardingCompleted', 'displayName', 'age', 'country', 'region', 'city', 'address',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfilePrefs(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        docId == 'settings' &&
+        isValidUserProfilePrefs(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'language', 'themeMode', 'soundEnabled', 'vibrationEnabled',
+          'readerFontSizeSp', 'readerTheme', 'readerUseSerif', 'readerLineSpacing',
+          'lastReadChapterId', 'disclaimerAccepted',
+          'onboardingCompleted', 'displayName', 'age', 'country', 'region', 'city', 'address',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && docId == 'settings';
+    }
+
+    match /users/{userId}/completedDays/{dayKey} {
+      allow get: if isOwner(userId) && isValidId(dayKey);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(dayKey) &&
+        incoming().keys().hasAll(['userId', 'weekNumber', 'dayIndex', 'completedAt']) &&
+        incoming().keys().hasOnly(['userId', 'weekNumber', 'dayIndex', 'completedAt']) &&
+        isValidCompletedDay(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(dayKey) &&
+        isValidCompletedDay(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['weekNumber', 'dayIndex', 'completedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(dayKey);
+    }
+
+    match /users/{userId}/measurements/{measurementId} {
+      allow get: if isOwner(userId) && isValidId(measurementId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(measurementId) &&
+        incoming().keys().hasAll(['userId', 'lengthCm', 'girthCm', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'lengthCm', 'girthCm', 'note', 'createdAt']) &&
+        isValidMeasurement(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(measurementId) &&
+        isValidMeasurement(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['lengthCm', 'girthCm', 'note']);
+
+      allow delete: if isOwner(userId) && isValidId(measurementId);
+    }
+
+    match /users/{userId}/bookmarks/{chapterId} {
+      allow get: if isOwner(userId) && isValidId(chapterId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(chapterId) &&
+        incoming().keys().hasAll(['userId', 'savedAt']) &&
+        incoming().keys().hasOnly(['userId', 'savedAt']) &&
+        isValidBookmark(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(chapterId) &&
+        isValidBookmark(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['savedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(chapterId);
+    }
+
+    match /users/{userId}/readingProgress/{chapterId} {
+      allow get: if isOwner(userId) && isValidId(chapterId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(chapterId) &&
+        incoming().keys().hasAll(['userId', 'lastBlockIndex', 'totalBlocks', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'lastBlockIndex', 'totalBlocks', 'updatedAt']) &&
+        isValidReadingProgress(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(chapterId) &&
+        isValidReadingProgress(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['lastBlockIndex', 'totalBlocks', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(chapterId);
+    }
+
+    match /sharedPdfs/{pdfId} {
+      allow get: if isSignedIn() && isValidId(pdfId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+        isValidId(pdfId) &&
+        incoming().keys().hasAll([
+          'title', 'secureUrl', 'publicId', 'pageCount', 'fileSizeBytes',
+          'language', 'isAdultContent', 'uploadedByUid', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'title', 'description', 'previewText', 'priceKgs',
+          'secureUrl', 'publicId', 'pageCount', 'fileSizeBytes',
+          'coverThumbBase64', 'coverImageUrl', 'language', 'isAdultContent',
+          'uploadedByUid', 'uploadedByName', 'createdAt'
+        ]) &&
+        isValidSharedPdf(incoming(), request.auth.uid);
+
+      allow update: if false;
+
+      allow delete: if isAdmin() && isValidId(pdfId);
+    }
+
+    match /sharedVideos/{videoId} {
+      allow get: if isSignedIn() && isValidId(videoId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+        isValidId(videoId) &&
+        incoming().keys().hasAll([
+          'title', 'videoUrl', 'videoPublicId', 'fileSizeBytes',
+          'language', 'isAdultContent', 'uploadedByUid', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'title', 'description', 'previewText', 'priceKgs',
+          'videoUrl', 'videoPublicId', 'coverImageUrl',
+          'coverThumbBase64', 'fileSizeBytes', 'durationSec', 'language',
+          'isAdultContent', 'uploadedByUid', 'uploadedByName', 'createdAt'
+        ]) &&
+        isValidSharedVideo(incoming(), request.auth.uid);
+
+      allow update: if false;
+
+      allow delete: if isAdmin() && isValidId(videoId);
+    }
+
+    match /sharedCourses/{courseId} {
+      allow get: if isSignedIn() && isValidId(courseId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+        isValidId(courseId) &&
+        incoming().keys().hasAll([
+          'title', 'summary', 'durationMinutes',
+          'language', 'isAdultContent', 'uploadedByUid', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'title', 'summary', 'previewText', 'priceKgs',
+          'instructions', 'durationMinutes', 'category',
+          'imageUrl', 'imagePublicId', 'imageThumbBase64', 'language',
+          'isAdultContent', 'uploadedByUid', 'uploadedByName', 'createdAt'
+        ]) &&
+        isValidSharedCourse(incoming(), request.auth.uid);
+
+      allow update: if false;
+
+      allow delete: if isAdmin() && isValidId(courseId);
+    }
+
+    match /appConfig/{docId} {
+      allow get: if isSignedIn() && docId == 'paymentSettings';
+      allow list: if false;
+
+      allow create, update: if isAdmin() &&
+        docId == 'paymentSettings' &&
+        incoming().keys().hasAll(['updatedAt']) &&
+        incoming().keys().hasOnly([
+          'mbankNumber', 'mbankName', 'obankNumber', 'obankName', 'note', 'updatedAt'
+        ]) &&
+        isValidPaymentSettings(incoming());
+
+      allow delete: if false;
+    }
+
+    match /users/{userId}/wallet/{docId} {
+      allow get: if (isOwner(userId) || isAdmin()) && docId == 'account';
+      allow list: if isOwner(userId) || isAdmin();
+
+      // Owner can only initialize at 0 balance; Admin can initialize when approving a top-up.
+      allow create: if docId == 'account' &&
+        incoming().keys().hasAll(['userId', 'balanceKgs', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'balanceKgs', 'lastPurchaseId', 'updatedAt']) &&
+        incoming().userId is string && incoming().userId == userId &&
+        incoming().balanceKgs is int &&
+        isValidTimestamp(incoming().updatedAt) &&
+        (
+          (isOwner(userId) && incoming().balanceKgs == 0) ||
+          (isAdmin() && incoming().balanceKgs >= 0 && incoming().balanceKgs <= 100000000)
+        );
+
+      // Admin can credit/adjust balance. Owner can ONLY atomically decrement by the exact price of a brand-new purchase.
+      allow update: if docId == 'account' &&
+        incoming().userId == existing().userId &&
+        incoming().balanceKgs is int &&
+        incoming().balanceKgs >= 0 &&
+        incoming().balanceKgs <= 100000000 &&
+        isValidTimestamp(incoming().updatedAt) &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['balanceKgs', 'updatedAt'])
+          ) ||
+          (
+            isOwner(userId) &&
+            incoming().balanceKgs < existing().balanceKgs &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['balanceKgs', 'lastPurchaseId', 'updatedAt']) &&
+            incoming().lastPurchaseId is string &&
+            isValidId(incoming().lastPurchaseId) &&
+            !exists(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseId)) &&
+            getAfter(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseId)).data.userId == userId &&
+            getAfter(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseId)).data.priceKgs == (existing().balanceKgs - incoming().balanceKgs)
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    match /users/{userId}/purchases/{purchaseId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(purchaseId);
+      allow list: if isOwner(userId) || isAdmin();
+
+      // Atomic purchase: priceKgs MUST equal the real item's priceKgs (>0) and wallet MUST be debited by exact priceKgs.
+      allow create: if isOwner(userId) &&
+        isValidId(purchaseId) &&
+        incoming().keys().hasAll(['userId', 'itemType', 'itemId', 'title', 'priceKgs', 'purchasedAt']) &&
+        incoming().keys().hasOnly(['userId', 'itemType', 'itemId', 'title', 'priceKgs', 'purchasedAt']) &&
+        incoming().userId == userId &&
+        incoming().itemType in ['PDF', 'VIDEO', 'COURSE'] &&
+        incoming().itemId is string && isValidId(incoming().itemId) &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120 &&
+        incoming().priceKgs is int && incoming().priceKgs > 0 && incoming().priceKgs <= 1000000 &&
+        isValidTimestamp(incoming().purchasedAt) &&
+        purchaseId == (
+          incoming().itemType == 'PDF' ? ('pdf_' + incoming().itemId) :
+          (incoming().itemType == 'VIDEO' ? ('video_' + incoming().itemId) : ('course_' + incoming().itemId))
+        ) &&
+        get(/databases/$(database)/documents/$(contentCollectionFor(incoming().itemType))/$(incoming().itemId)).data.priceKgs == incoming().priceKgs &&
+        getAfter(/databases/$(database)/documents/users/$(userId)/wallet/account).data.lastPurchaseId == purchaseId &&
+        (
+          get(/databases/$(database)/documents/users/$(userId)/wallet/account).data.balanceKgs -
+          getAfter(/databases/$(database)/documents/users/$(userId)/wallet/account).data.balanceKgs
+        ) == incoming().priceKgs;
+
+      allow update, delete: if false;
+    }
+
+    match /topUpRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) &&
+        (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(requestId) &&
+        incoming().keys().hasAll(['userId', 'bank', 'amountKgs', 'status', 'createdAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'userName', 'userEmail', 'bank', 'amountKgs',
+          'senderPhone', 'receiptUrl', 'receiptThumbBase64', 'note',
+          'status', 'createdAt'
+        ]) &&
+        isValidTopUpRequestCreate(incoming(), request.auth.uid);
+
+      allow update: if isAdmin() &&
+        isValidId(requestId) &&
+        existing().status == 'PENDING' &&
+        incoming().status in ['APPROVED', 'REJECTED'] &&
+        incoming().userId == existing().userId &&
+        incoming().bank == existing().bank &&
+        incoming().amountKgs == existing().amountKgs &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().processedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'processedAt']);
+
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+  }
+}

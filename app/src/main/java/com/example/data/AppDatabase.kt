@@ -43,6 +43,22 @@ data class ReadingProgressEntity(
     val updatedAtMillis: Long = System.currentTimeMillis()
 )
 
+@Entity(tableName = "user_pdfs")
+data class UserPdfEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val fileName: String,
+    val thumbFileName: String = "",
+    val pageCount: Int,
+    val currentPage: Int = 0,
+    val bookmarkedPagesCsv: String = "",
+    val addedAtMillis: Long = System.currentTimeMillis(),
+    val lastReadAtMillis: Long = System.currentTimeMillis()
+) {
+    val bookmarkedPages: Set<Int>
+        get() = bookmarkedPagesCsv.split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
+}
+
 @Dao
 interface WellnessDao {
     // Completed workout schedule days
@@ -93,6 +109,22 @@ interface WellnessDao {
 
     @Query("DELETE FROM reading_progress")
     suspend fun clearReadingProgress()
+
+    // Private on-device PDF books
+    @Query("SELECT * FROM user_pdfs ORDER BY lastReadAtMillis DESC")
+    fun observeUserPdfs(): Flow<List<UserPdfEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertUserPdf(entity: UserPdfEntity)
+
+    @Query("UPDATE user_pdfs SET currentPage = :page, lastReadAtMillis = :ts WHERE id = :id")
+    suspend fun updatePdfPage(id: String, page: Int, ts: Long = System.currentTimeMillis())
+
+    @Query("UPDATE user_pdfs SET bookmarkedPagesCsv = :csv WHERE id = :id")
+    suspend fun updatePdfBookmarks(id: String, csv: String)
+
+    @Query("DELETE FROM user_pdfs WHERE id = :id")
+    suspend fun deleteUserPdf(id: String)
 }
 
 @Database(
@@ -100,9 +132,10 @@ interface WellnessDao {
         CompletedDayEntity::class,
         MeasurementEntity::class,
         BookmarkEntity::class,
-        ReadingProgressEntity::class
+        ReadingProgressEntity::class,
+        UserPdfEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -112,13 +145,33 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
+        private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS user_pdfs (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        title TEXT NOT NULL,
+                        fileName TEXT NOT NULL,
+                        thumbFileName TEXT NOT NULL DEFAULT '',
+                        pageCount INTEGER NOT NULL,
+                        currentPage INTEGER NOT NULL DEFAULT 0,
+                        bookmarkedPagesCsv TEXT NOT NULL DEFAULT '',
+                        addedAtMillis INTEGER NOT NULL,
+                        lastReadAtMillis INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "mashyguu_local.db"
-                ).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
             }
         }
     }

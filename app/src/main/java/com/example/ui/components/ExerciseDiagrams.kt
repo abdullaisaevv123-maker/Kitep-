@@ -156,23 +156,24 @@ fun ExerciseDiagram(
 @Composable
 fun LevelScaleChart(modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
+        val s = com.example.data.LocalAppStrings.current
         Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
             Text(
-                text = "Чоюу (0–40%)",
+                text = s.scaleStretch,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = ScaleBlue,
                 modifier = Modifier.weight(0.40f)
             )
             Text(
-                text = "Желкинг (50–75%)",
+                text = s.scaleJelq,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = ScaleTeal,
                 modifier = Modifier.weight(0.35f)
             )
             Text(
-                text = "Кооптуу",
+                text = s.scaleDanger,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = ScaleDanger,

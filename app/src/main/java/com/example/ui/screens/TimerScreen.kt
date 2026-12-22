@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -58,8 +59,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.AppLanguage
 import com.example.data.BreathingPhase
-import com.example.data.ProgramContent
+import com.example.data.LocalAppStrings
+import com.example.data.LocalizedContent
 import com.example.data.TimerState
 import com.example.ui.components.PillBadge
 import com.example.ui.theme.JetBrainsMonoFamily
@@ -67,6 +70,7 @@ import com.example.ui.theme.JetBrainsMonoFamily
 @Composable
 fun TimerScreen(
     timerState: TimerState,
+    language: AppLanguage,
     onSelectStep: (Int) -> Unit,
     onToggleRunning: () -> Unit,
     onReset: () -> Unit,
@@ -75,6 +79,8 @@ fun TimerScreen(
     onClose: () -> Unit
 ) {
     BackHandler { onClose() }
+    val s = LocalAppStrings.current
+    val exercises = remember(language) { LocalizedContent.exercises(language) }
 
     // Keep screen awake during active workout/breathing timer
     val context = LocalContext.current
@@ -86,7 +92,7 @@ fun TimerScreen(
         }
     }
 
-    val activeExercise = ProgramContent.EXERCISES[timerState.activeStepIndex]
+    val activeExercise = exercises[timerState.activeStepIndex.coerceIn(0, exercises.lastIndex)]
 
     Surface(
         color = MaterialTheme.colorScheme.background,
@@ -109,11 +115,11 @@ fun TimerScreen(
             ) {
                 Column {
                     Text(
-                        text = if (timerState.isBreathingMode) "4-7-8 дем алуу" else "Машыгуу таймери",
+                        text = if (timerState.isBreathingMode) s.breathingTitle else s.timerTitle,
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = if (timerState.isBreathingMode) "Тынчтандыруучу ритм" else "Экран өчпөй турат",
+                        text = if (timerState.isBreathingMode) s.timerBreathSub else s.timerKeepAwake,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -126,7 +132,7 @@ fun TimerScreen(
                         onClick = onClose,
                         modifier = Modifier.testTag("timer_close_button")
                     ) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Таймерди жабуу")
+                        Icon(Icons.Outlined.Close, contentDescription = s.close)
                     }
                 }
             }
@@ -139,7 +145,7 @@ fun TimerScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    ProgramContent.EXERCISES.forEachIndexed { idx, ex ->
+                    exercises.forEachIndexed { idx, ex ->
                         FilterChip(
                             selected = idx == timerState.activeStepIndex,
                             onClick = { onSelectStep(idx) },
@@ -161,8 +167,9 @@ fun TimerScreen(
             Spacer(Modifier.height(26.dp))
 
             // Big Circular Progress Dial
+            val (breathLabel, breathHint) = LocalizedContent.breathingLabel(timerState.breathingPhase, language)
             if (timerState.isBreathingMode) {
-                BreathingDial(timerState = timerState)
+                BreathingDial(timerState = timerState, phaseLabel = breathLabel)
             } else {
                 WorkoutDial(timerState = timerState, stepTitle = activeExercise.title, levelText = activeExercise.levelRange)
             }
@@ -177,9 +184,9 @@ fun TimerScreen(
             ) {
                 Text(
                     text = if (timerState.isBreathingMode) {
-                        "${timerState.breathingPhase.label}: ${timerState.breathingPhase.hint}. Толук айлампа: ${timerState.breathingCycleCount}"
+                        s.timerCycleLabel(breathLabel, breathHint, timerState.breathingCycleCount)
                     } else if (timerState.sessionCompleted) {
-                        "Сессия аяктады! Графикке белгилеп коюуну унутпаңыз."
+                        s.timerDoneTip
                     } else {
                         activeExercise.steps.firstOrNull().orEmpty()
                     },
@@ -206,7 +213,7 @@ fun TimerScreen(
                         .testTag("timer_reset_button")
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Баштапкыга кайтаруу")
+                        Icon(Icons.Outlined.Refresh, contentDescription = s.reset)
                     }
                 }
 
@@ -223,13 +230,13 @@ fun TimerScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (timerState.isRunning) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                            contentDescription = if (timerState.isRunning) "Пауза" else "Баштоо",
+                            contentDescription = if (timerState.isRunning) s.pause else s.start,
                             modifier = Modifier.size(40.dp)
                         )
                     }
                 }
 
-                if (!timerState.isBreathingMode && timerState.activeStepIndex < ProgramContent.EXERCISES.lastIndex) {
+                if (!timerState.isBreathingMode && timerState.activeStepIndex < exercises.lastIndex) {
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -239,7 +246,7 @@ fun TimerScreen(
                             .testTag("timer_next_step_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.SkipNext, contentDescription = "Кийинки кадам")
+                            Icon(Icons.Outlined.SkipNext, contentDescription = s.timerNextStep)
                         }
                     }
                 } else {
@@ -263,9 +270,9 @@ fun TimerScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Авто-алмашуу", style = MaterialTheme.typography.titleSmall)
+                            Text(s.timerAutoChain, style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "10 → 5 → 10 → 3 мүнөт катары менен",
+                                s.timerAutoChainSub,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -297,7 +304,7 @@ fun TimerScreen(
                 ) {
                     Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Графикке «Аткарылды» деп белгилөө", fontWeight = FontWeight.Bold)
+                    Text(s.timerLogDone, fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(Modifier.height(20.dp))
@@ -370,7 +377,7 @@ private fun WorkoutDial(
 }
 
 @Composable
-private fun BreathingDial(timerState: TimerState) {
+private fun BreathingDial(timerState: TimerState, phaseLabel: String) {
     val targetScale = when (timerState.breathingPhase) {
         BreathingPhase.INHALE -> 1.0f
         BreathingPhase.HOLD -> 0.94f
@@ -403,7 +410,7 @@ private fun BreathingDial(timerState: TimerState) {
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                text = timerState.breathingPhase.label,
+                text = phaseLabel,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.tertiary,
                 fontWeight = FontWeight.Bold

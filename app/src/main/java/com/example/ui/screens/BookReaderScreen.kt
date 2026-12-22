@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BookBlock
 import com.example.data.BookChapter
+import com.example.data.LocalAppStrings
 import com.example.data.ReaderLineSpacing
 import com.example.data.ReaderThemeMode
 import com.example.data.UserPrefs
@@ -105,6 +106,7 @@ fun BookReaderScreen(
     onLineSpacingChange: (ReaderLineSpacing) -> Unit
 ) {
     BackHandler { onBack() }
+    val s = LocalAppStrings.current
 
     val chapterIndex = remember(chapter.id, allChapters) {
         allChapters.indexOfFirst { it.id == chapter.id }
@@ -206,7 +208,7 @@ fun BookReaderScreen(
                         ) {
                             Icon(
                                 Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = "Артка",
+                                contentDescription = s.back,
                                 tint = textColor
                             )
                         }
@@ -230,7 +232,7 @@ fun BookReaderScreen(
                         ) {
                             Icon(
                                 imageVector = if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
-                                contentDescription = "Кыстырма",
+                                contentDescription = s.bookmark,
                                 tint = if (isBookmarked) MaterialTheme.colorScheme.secondary else textColor
                             )
                         }
@@ -240,7 +242,7 @@ fun BookReaderScreen(
                         ) {
                             Icon(
                                 Icons.Outlined.TextFields,
-                                contentDescription = "Шрифт жана тема",
+                                contentDescription = s.readerComfortTitle,
                                 tint = textColor
                             )
                         }
@@ -353,7 +355,7 @@ fun BookReaderScreen(
                             ) {
                                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null)
                                 Spacer(Modifier.width(6.dp))
-                                Text(prevChapter?.title ?: "Башы", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(prevChapter?.title ?: s.readerStartLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Button(
                                 onClick = { nextChapter?.let { onOpenChapter(it.id) } },
@@ -365,7 +367,7 @@ fun BookReaderScreen(
                                     .height(50.dp)
                                     .testTag("reader_next_chapter")
                             ) {
-                                Text(nextChapter?.title ?: "Аягы", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(nextChapter?.title ?: s.readerEndLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Spacer(Modifier.width(6.dp))
                                 Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null)
                             }
@@ -401,6 +403,7 @@ private fun ReaderSettingsSheet(
     onLineSpacingChange: (ReaderLineSpacing) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val s = LocalAppStrings.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -418,14 +421,14 @@ private fun ReaderSettingsSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Окуу ыңгайлуулугу", style = MaterialTheme.typography.headlineSmall)
+                Text(s.readerComfortTitle, style = MaterialTheme.typography.headlineSmall)
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Outlined.Close, contentDescription = "Жабуу")
+                    Icon(Icons.Outlined.Close, contentDescription = s.close)
                 }
             }
 
             Spacer(Modifier.height(14.dp))
-            Text("Барактын фону", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(s.readerPaperBg, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -458,7 +461,7 @@ private fun ReaderSettingsSheet(
                             .testTag("reader_theme_${mode.name.lowercase()}")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text(mode.label, fontWeight = FontWeight.Bold)
+                            Text(s.readerThemeLabel(mode), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -469,7 +472,7 @@ private fun ReaderSettingsSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Шрифт өлчөмү", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(s.readerFontSize, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("${prefs.readerFontSizeSp.toInt()} pt", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
             Slider(
@@ -481,30 +484,30 @@ private fun ReaderSettingsSheet(
             )
 
             Spacer(Modifier.height(12.dp))
-            Text("Шрифт түрү", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(s.readerFontType, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = prefs.readerUseSerif,
                     onClick = { onUseSerifChange(true) },
-                    label = { Text("Китептик (Serif)", fontFamily = LoraFamily) }
+                    label = { Text(s.readerSerifLabel, fontFamily = LoraFamily) }
                 )
                 FilterChip(
                     selected = !prefs.readerUseSerif,
                     onClick = { onUseSerifChange(false) },
-                    label = { Text("Заманбап (Sans)", fontFamily = ManropeFamily) }
+                    label = { Text(s.readerSansLabel, fontFamily = ManropeFamily) }
                 )
             }
 
             Spacer(Modifier.height(12.dp))
-            Text("Саптардын аралыгы", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(s.readerLineSpacing, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ReaderLineSpacing.entries.forEach { sp ->
                     FilterChip(
                         selected = prefs.readerLineSpacing == sp,
                         onClick = { onLineSpacingChange(sp) },
-                        label = { Text(sp.label) }
+                        label = { Text(s.readerSpacingLabel(sp)) }
                     )
                 }
             }

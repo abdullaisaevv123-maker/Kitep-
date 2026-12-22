@@ -1,26 +1,111 @@
 package com.example
 
+import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.AppLanguage
+import com.example.data.LocalAppStrings
+import com.example.data.LocalExtendedStrings
+import com.example.data.LocalWalletStrings
+import com.example.data.PreferencesRepository
+import com.example.data.UserPrefs
+import com.example.data.extendedStringsFor
+import com.example.data.stringsFor
+import com.example.data.walletStringsFor
 import com.example.ui.AppViewModel
 import com.example.ui.MashyguuApp
+import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.signOutUser
 import com.example.ui.theme.MashyguuTheme
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: AppViewModel by viewModels()
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-            MashyguuTheme(themeMode = themeMode) {
-                MashyguuApp(viewModel = viewModel)
+            val context = LocalContext.current
+            val app = context.applicationContext as Application
+            val prefsRepo = remember(app) { PreferencesRepository(app) }
+            val localPrefs by prefsRepo.prefsFlow.collectAsStateWithLifecycle(initialValue = UserPrefs())
+            val scope = rememberCoroutineScope()
+            val credentialManager = remember(context) { CredentialManager.create(context) }
+
+            var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+            DisposableEffect(Unit) {
+                val listener = FirebaseAuth.AuthStateListener { auth ->
+                    currentUser = auth.currentUser
+                }
+                Firebase.auth.addAuthStateListener(listener)
+                onDispose { Firebase.auth.removeAuthStateListener(listener) }
+            }
+
+            if (currentUser == null) {
+                MashyguuTheme(themeMode = localPrefs.themeMode) {
+                    CompositionLocalProvider(
+                        LocalAppStrings provides stringsFor(localPrefs.language),
+                        LocalExtendedStrings provides extendedStringsFor(localPrefs.language),
+                        LocalWalletStrings provides walletStringsFor(localPrefs.language)
+                    ) {
+                        AuthScreen(
+                            selectedLanguage = localPrefs.language,
+                            onLanguageChange = { lang: AppLanguage ->
+                                scope.launch { prefsRepo.setLanguage(lang) }
+                            },
+                            onAuthSuccess = {
+                                currentUser = Firebase.auth.currentUser
+                            }
+                        )
+                    }
+                }
+            } else {
+                val user = currentUser!!
+                val uid = user.uid
+                val email = user.email.orEmpty()
+                key(uid) {
+                    val vm: AppViewModel = viewModel(
+                        key = uid,
+                        factory = AppViewModel.Factory(app, uid, email)
+                    )
+                    val uiState by vm.uiState.collectAsStateWithLifecycle()
+                    MashyguuTheme(themeMode = uiState.prefs.themeMode) {
+                        CompositionLocalProvider(
+                            LocalAppStrings provides stringsFor(uiState.prefs.language),
+                            LocalExtendedStrings provides extendedStringsFor(uiState.prefs.language),
+                            LocalWalletStrings provides walletStringsFor(uiState.prefs.language)
+                        ) {
+                            MashyguuApp(
+                                viewModel = vm,
+                                userEmail = email,
+                                userDisplayName = user.displayName.orEmpty(),
+                                onSignOut = {
+                                    signOutUser(
+                                        credentialManager = credentialManager,
+                                        scope = scope,
+                                        onComplete = { currentUser = null }
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
             }
         }
     }

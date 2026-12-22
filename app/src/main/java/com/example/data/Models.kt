@@ -2,11 +2,38 @@ package com.example.data
 
 import com.example.ui.theme.ThemeMode
 
+/**
+ * Primary administrator account allowed to publish/remove shared PDFs, Shorts videos,
+ * and custom exercises/courses. Enforced server-side in firestore.rules via verified email.
+ */
+const val ADMIN_EMAIL = "abdullaisaevv123@gmail.com"
+
+enum class AppLanguage(val code: String, val nativeLabel: String, val shortCode: String) {
+    KY("KY", "Кыргызча", "KY"),
+    RU("RU", "Русский", "RU"),
+    UZ("UZ", "O'zbekcha", "UZ")
+}
+
+/**
+ * 5-tab navigation requested by the user:
+ * 1. HOME (Башкы)
+ * 2. BOOK (Китеп)
+ * 3. VIDEO (Видео — Shorts feed)
+ * 4. TRAINING (Тренинг — Exercises + Courses + Schedule + Journal + Timer)
+ * 5. PROFILE (Профиль)
+ */
 enum class AppTab(val label: String) {
     HOME("Башкы"),
-    EXERCISES("Көнүгүү"),
-    SCHEDULE("График"),
-    BOOK("Китеп")
+    BOOK("Китеп"),
+    VIDEO("Видео"),
+    TRAINING("Тренинг"),
+    PROFILE("Профиль")
+}
+
+enum class UploadContentType {
+    PDF,
+    VIDEO,
+    COURSE
 }
 
 enum class GuideTopicId {
@@ -31,6 +58,145 @@ enum class ReaderLineSpacing(val label: String, val multiplier: Float) {
     COMFORT("Ыңгайлуу", 1.68f),
     WIDE("Кенен", 1.92f)
 }
+
+data class MeasurementItem(
+    val id: String,
+    val recordedAtMillis: Long,
+    val lengthCm: Float,
+    val girthCm: Float,
+    val note: String = ""
+)
+
+data class ReadingProgressItem(
+    val chapterId: String,
+    val lastBlockIndex: Int,
+    val totalBlocks: Int
+)
+
+data class SharedPdfItem(
+    val id: String,
+    val title: String,
+    val description: String = "",
+    val previewText: String = "",
+    val priceKgs: Int = 0,
+    val secureUrl: String,
+    val publicId: String,
+    val pageCount: Int,
+    val fileSizeBytes: Long,
+    val coverThumbBase64: String = "",
+    val coverImageUrl: String = "",
+    val language: AppLanguage = AppLanguage.KY,
+    val isAdultContent: Boolean = false,
+    val uploadedByUid: String,
+    val uploadedByName: String,
+    val createdAtMillis: Long
+)
+
+data class SharedVideoItem(
+    val id: String,
+    val title: String,
+    val description: String = "",
+    val previewText: String = "",
+    val priceKgs: Int = 0,
+    val videoUrl: String,
+    val videoPublicId: String,
+    val coverImageUrl: String = "",
+    val coverThumbBase64: String = "",
+    val fileSizeBytes: Long = 0L,
+    val durationSec: Int = 0,
+    val language: AppLanguage = AppLanguage.KY,
+    val isAdultContent: Boolean = false,
+    val uploadedByUid: String,
+    val uploadedByName: String,
+    val createdAtMillis: Long
+)
+
+data class SharedCourseItem(
+    val id: String,
+    val title: String,
+    val summary: String = "",
+    val previewText: String = "",
+    val priceKgs: Int = 0,
+    val instructions: String = "",
+    val durationMinutes: Int = 10,
+    val category: String = "",
+    val imageUrl: String = "",
+    val imagePublicId: String = "",
+    val imageThumbBase64: String = "",
+    val language: AppLanguage = AppLanguage.KY,
+    val isAdultContent: Boolean = false,
+    val uploadedByUid: String,
+    val uploadedByName: String,
+    val createdAtMillis: Long
+)
+
+enum class TopUpBank(val label: String) {
+    MBANK("MBank"),
+    OBANK("O!Bank")
+}
+
+enum class TopUpStatus {
+    PENDING,
+    APPROVED,
+    REJECTED
+}
+
+data class WalletAccount(
+    val userId: String = "",
+    val balanceKgs: Long = 0L,
+    val lastPurchaseId: String = ""
+)
+
+data class PurchaseItem(
+    val id: String,
+    val itemType: UploadContentType,
+    val itemId: String,
+    val title: String,
+    val priceKgs: Int,
+    val purchasedAtMillis: Long
+) {
+    companion object {
+        fun keyFor(type: UploadContentType, itemId: String): String =
+            "${type.name.lowercase()}_${itemId}"
+    }
+}
+
+data class TopUpRequestItem(
+    val id: String,
+    val userId: String,
+    val userName: String = "",
+    val userEmail: String = "",
+    val bank: TopUpBank = TopUpBank.MBANK,
+    val amountKgs: Int = 0,
+    val senderPhone: String = "",
+    val receiptUrl: String = "",
+    val receiptThumbBase64: String = "",
+    val note: String = "",
+    val status: TopUpStatus = TopUpStatus.PENDING,
+    val createdAtMillis: Long = 0L
+)
+
+data class PaymentSettings(
+    val mbankNumber: String = "",
+    val mbankName: String = "",
+    val obankNumber: String = "",
+    val obankName: String = "",
+    val note: String = ""
+) {
+    val isConfigured: Boolean
+        get() = mbankNumber.isNotBlank() || obankNumber.isNotBlank()
+}
+
+data class PaywallTarget(
+    val itemType: UploadContentType,
+    val itemId: String,
+    val title: String,
+    val previewText: String,
+    val priceKgs: Int,
+    val coverThumbBase64: String,
+    val language: AppLanguage,
+    val isAdultContent: Boolean
+)
 
 data class ExerciseInfo(
     val id: ExerciseId,
@@ -84,6 +250,7 @@ data class ChapterSearchResult(
 )
 
 data class UserPrefs(
+    val language: AppLanguage = AppLanguage.KY,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val soundEnabled: Boolean = true,
     val vibrationEnabled: Boolean = true,
@@ -92,8 +259,25 @@ data class UserPrefs(
     val readerUseSerif: Boolean = true,
     val readerLineSpacing: ReaderLineSpacing = ReaderLineSpacing.COMFORT,
     val lastReadChapterId: String = "intro",
-    val disclaimerAccepted: Boolean = false
-)
+    val disclaimerAccepted: Boolean = false,
+    // Onboarding & Profile fields
+    val onboardingCompleted: Boolean = false,
+    val displayName: String = "",
+    val age: Int = 0,
+    val country: String = "",
+    val region: String = "",
+    val city: String = "",
+    val address: String = ""
+) {
+    val isAdult: Boolean
+        get() = age >= 18
+
+    val locationSummary: String
+        get() = listOf(country, region, city)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString(", ")
+}
 
 data class TimerState(
     val activeStepIndex: Int = 0,

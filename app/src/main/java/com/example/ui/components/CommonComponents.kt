@@ -14,6 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Shield
@@ -44,9 +46,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.AppLanguage
 import com.example.data.GuideItem
 import com.example.data.GuideTopicId
+import com.example.data.LocalAppStrings
 import com.example.data.UserPrefs
 import com.example.ui.theme.ThemeMode
 
@@ -114,6 +119,7 @@ fun GuideDetailSheet(
     item: GuideItem,
     onDismiss: () -> Unit
 ) {
+    val s = LocalAppStrings.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -155,7 +161,7 @@ fun GuideDetailSheet(
                     )
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Outlined.Close, contentDescription = "Жабуу")
+                    Icon(Icons.Outlined.Close, contentDescription = s.close)
                 }
             }
 
@@ -175,7 +181,7 @@ fun GuideDetailSheet(
                     ) {
                         Icon(
                             Icons.Outlined.WarningAmber,
-                            contentDescription = "Эскертүү",
+                            contentDescription = s.warning,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.width(10.dp))
@@ -231,7 +237,7 @@ fun GuideDetailSheet(
                     .height(50.dp)
                     .testTag("guide_close_button")
             ) {
-                Text("Түшүнүктүү")
+                Text(s.understood)
             }
         }
     }
@@ -241,12 +247,17 @@ fun GuideDetailSheet(
 @Composable
 fun SettingsSheet(
     prefs: UserPrefs,
+    userEmail: String,
+    userDisplayName: String,
+    onLanguageChange: (AppLanguage) -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
     onSoundChange: (Boolean) -> Unit,
     onVibrationChange: (Boolean) -> Unit,
+    onSignOut: () -> Unit,
     onResetData: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val s = LocalAppStrings.current
     var confirmReset by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -258,6 +269,7 @@ fun SettingsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 32.dp)
         ) {
@@ -266,31 +278,110 @@ fun SettingsSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Тууралоолор", style = MaterialTheme.typography.headlineMedium)
+                Text(s.settingsTitle, style = MaterialTheme.typography.headlineMedium)
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Outlined.Close, contentDescription = "Жабуу")
+                    Icon(Icons.Outlined.Close, contentDescription = s.close)
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
-                "Көрүнүш темасы",
+                s.accountSection,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Outlined.AccountCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(34.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (userDisplayName.isNotBlank()) {
+                            Text(
+                                userDisplayName,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Text(
+                            userEmail.ifBlank { "Google Account" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    TextButton(
+                        onClick = onSignOut,
+                        modifier = Modifier.testTag("settings_sign_out_button")
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.Logout,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(s.signOutBtn)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Text(
+                s.languageSection,
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemeChip("Система", prefs.themeMode == ThemeMode.SYSTEM) { onThemeChange(ThemeMode.SYSTEM) }
-                ThemeChip("Күндүзгү", prefs.themeMode == ThemeMode.LIGHT) { onThemeChange(ThemeMode.LIGHT) }
-                ThemeChip("Түнкү", prefs.themeMode == ThemeMode.DARK) { onThemeChange(ThemeMode.DARK) }
+                AppLanguage.entries.forEach { lang ->
+                    FilterChip(
+                        selected = prefs.language == lang,
+                        onClick = { onLanguageChange(lang) },
+                        label = { Text(lang.nativeLabel) },
+                        modifier = Modifier.testTag("settings_lang_${lang.name.lowercase()}")
+                    )
+                }
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(14.dp))
+            Text(
+                s.themeSection,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = prefs.themeMode == mode,
+                        onClick = { onThemeChange(mode) },
+                        label = { Text(s.themeLabel(mode)) }
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(12.dp))
 
             Text(
-                "Таймер белгилери",
+                s.timerAlertsSection,
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -302,9 +393,9 @@ fun SettingsSheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Үн сигналы", style = MaterialTheme.typography.bodyLarge)
+                    Text(s.soundTitle, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Кадам алмашканда жана бүткөндө",
+                        s.soundSub,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -319,9 +410,9 @@ fun SettingsSheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Титирөө (вибрация)", style = MaterialTheme.typography.bodyLarge)
+                    Text(s.vibrationTitle, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Экранды карабай сезүү үчүн",
+                        s.vibrationSub,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -347,7 +438,7 @@ fun SettingsSheet(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        "Толук купуялык: бардык жазуулар, график жана кыстырмалар сиздин телефонуңузда гана сакталат.",
+                        s.privacyCardText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -366,7 +457,7 @@ fun SettingsSheet(
             ) {
                 Icon(Icons.Outlined.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Жергиликтүү маалыматты тазалоо")
+                Text(s.clearDataBtn)
             }
         }
     }
@@ -374,8 +465,8 @@ fun SettingsSheet(
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Маалыматты өчүрүү") },
-            text = { Text("График белгилери, өлчөө күндөлүгү жана китеп кыстырмалары өчүрүлөт. Улантасызбы?") },
+            title = { Text(s.clearDataDialogTitle) },
+            text = { Text(s.clearDataDialogBody) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -385,21 +476,12 @@ fun SettingsSheet(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Ооба, тазалоо")
+                    Text(s.yesClear)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmReset = false }) { Text("Жок") }
+                TextButton(onClick = { confirmReset = false }) { Text(s.no) }
             }
         )
     }
-}
-
-@Composable
-private fun ThemeChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) }
-    )
 }

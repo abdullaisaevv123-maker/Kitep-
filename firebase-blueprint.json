@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "UserProfilePrefs": {
+      "title": "User Profile Preferences",
+      "description": "Per-user app settings, onboarding profile (name, age, optional address), language, theme, and reading preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "language": { "type": "string", "enum": ["KY", "RU", "UZ"] },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "soundEnabled": { "type": "boolean" },
+        "vibrationEnabled": { "type": "boolean" },
+        "readerFontSizeSp": { "type": "number" },
+        "readerTheme": { "type": "string", "enum": ["LIGHT", "SEPIA", "DARK"] },
+        "readerUseSerif": { "type": "boolean" },
+        "readerLineSpacing": { "type": "string", "enum": ["COMPACT", "COMFORT", "WIDE"] },
+        "lastReadChapterId": { "type": "string" },
+        "disclaimerAccepted": { "type": "boolean" },
+        "onboardingCompleted": { "type": "boolean" },
+        "displayName": { "type": "string" },
+        "age": { "type": "integer" },
+        "country": { "type": "string" },
+        "region": { "type": "string" },
+        "city": { "type": "string" },
+        "address": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "language", "themeMode", "soundEnabled", "vibrationEnabled", "readerFontSizeSp", "readerTheme", "readerUseSerif", "readerLineSpacing", "lastReadChapterId", "disclaimerAccepted", "createdAt", "updatedAt"]
+    },
+    "CompletedDayRecord": {
+      "title": "Completed Schedule Day",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "weekNumber": { "type": "integer" },
+        "dayIndex": { "type": "integer" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "weekNumber", "dayIndex", "completedAt"]
+    },
+    "MeasurementRecord": {
+      "title": "Measurement Record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "lengthCm": { "type": "number" },
+        "girthCm": { "type": "number" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "lengthCm", "girthCm", "createdAt"]
+    },
+    "BookmarkRecord": {
+      "title": "Chapter Bookmark",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "savedAt"]
+    },
+    "ReadingProgressRecord": {
+      "title": "Reading Progress",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "lastBlockIndex": { "type": "integer" },
+        "totalBlocks": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "lastBlockIndex", "totalBlocks", "updatedAt"]
+    },
+    "SharedPdfRecord": {
+      "title": "Shared PDF Book",
+      "description": "Language-partitioned raw PDF uploaded by admin to Cloudinary with optional cover image and 18+ flag.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "secureUrl": { "type": "string" },
+        "publicId": { "type": "string" },
+        "pageCount": { "type": "integer" },
+        "fileSizeBytes": { "type": "integer" },
+        "coverThumbBase64": { "type": "string" },
+        "coverImageUrl": { "type": "string" },
+        "language": { "type": "string", "enum": ["KY", "RU", "UZ"] },
+        "isAdultContent": { "type": "boolean" },
+        "uploadedByUid": { "type": "string" },
+        "uploadedByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "secureUrl", "publicId", "pageCount", "fileSizeBytes", "language", "isAdultContent", "uploadedByUid", "createdAt"]
+    },
+    "SharedVideoRecord": {
+      "title": "Shared Shorts Video",
+      "description": "Language-partitioned raw video uploaded by admin to Cloudinary for Shorts-style vertical playback.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "videoPublicId": { "type": "string" },
+        "coverImageUrl": { "type": "string" },
+        "coverThumbBase64": { "type": "string" },
+        "fileSizeBytes": { "type": "integer" },
+        "durationSec": { "type": "integer" },
+        "language": { "type": "string", "enum": ["KY", "RU", "UZ"] },
+        "isAdultContent": { "type": "boolean" },
+        "uploadedByUid": { "type": "string" },
+        "uploadedByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "videoUrl", "videoPublicId", "fileSizeBytes", "language", "isAdultContent", "uploadedByUid", "createdAt"]
+    },
+    "SharedCourseRecord": {
+      "title": "Shared Exercise / Course",
+      "description": "Language-partitioned exercise lesson or course with optional Cloudinary raw image uploaded by admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "instructions": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "category": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "imagePublicId": { "type": "string" },
+        "imageThumbBase64": { "type": "string" },
+        "language": { "type": "string", "enum": ["KY", "RU", "UZ"] },
+        "isAdultContent": { "type": "boolean" },
+        "uploadedByUid": { "type": "string" },
+        "uploadedByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "summary", "durationMinutes", "language", "isAdultContent", "uploadedByUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": { "schema": { "$ref": "#/entities/UserProfilePrefs" } },
+    "/users/{userId}/completedDays/{dayKey}": { "schema": { "$ref": "#/entities/CompletedDayRecord" } },
+    "/users/{userId}/measurements/{measurementId}": { "schema": { "$ref": "#/entities/MeasurementRecord" } },
+    "/users/{userId}/bookmarks/{chapterId}": { "schema": { "$ref": "#/entities/BookmarkRecord" } },
+    "/users/{userId}/readingProgress/{chapterId}": { "schema": { "$ref": "#/entities/ReadingProgressRecord" } },
+    "/sharedPdfs/{pdfId}": { "schema": { "$ref": "#/entities/SharedPdfRecord" } },
+    "/sharedVideos/{videoId}": { "schema": { "$ref": "#/entities/SharedVideoRecord" } },
+    "/sharedCourses/{courseId}": { "schema": { "$ref": "#/entities/SharedCourseRecord" } }
+  }
+}

@@ -62,7 +62,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.data.MeasurementEntity
+import com.example.data.LocalAppStrings
+import com.example.data.LocalizedContent
+import com.example.data.MeasurementItem
 import com.example.data.ProgramContent
 import com.example.data.WeekSchedule
 import com.example.ui.MainUiState
@@ -79,9 +81,12 @@ fun ScheduleScreen(
     onToggleDay: (weekNumber: Int, dayIndex: Int) -> Unit,
     onStartFullSession: () -> Unit,
     onAddMeasurement: (lengthCm: Float, girthCm: Float, note: String) -> Unit,
-    onDeleteMeasurement: (Long) -> Unit,
+    onDeleteMeasurement: (String) -> Unit,
     contentPadding: PaddingValues
 ) {
+    val s = LocalAppStrings.current
+    val weeks = remember(uiState.prefs.language) { LocalizedContent.weeks(uiState.prefs.language) }
+    val dayNames = remember(uiState.prefs.language) { LocalizedContent.dayShortNames(uiState.prefs.language) }
     var selectedSegment by remember { mutableIntStateOf(0) } // 0 = 5-week plan, 1 = Journal
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -104,12 +109,12 @@ fun ScheduleScreen(
         item {
             Column {
                 Text(
-                    "График жана күндөлүк",
+                    s.scheduleTitle,
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    "Жумасына 3 күн • Дүй, Шар, Жум • ≈25 мүнөт",
+                    s.scheduleSubtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -124,7 +129,7 @@ fun ScheduleScreen(
                     shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                     modifier = Modifier.testTag("schedule_tab_plan")
                 ) {
-                    Text("5 жумалык план")
+                    Text(s.scheduleTabPlan)
                 }
                 SegmentedButton(
                     selected = selectedSegment == 1,
@@ -132,7 +137,7 @@ fun ScheduleScreen(
                     shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                     modifier = Modifier.testTag("schedule_tab_journal")
                 ) {
-                    Text("Өлчөө күндөлүгү")
+                    Text(s.scheduleTabJournal)
                 }
             }
         }
@@ -152,9 +157,9 @@ fun ScheduleScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text("Жалпы прогресс", style = MaterialTheme.typography.titleMedium)
+                                Text(s.overallProgress, style = MaterialTheme.typography.titleMedium)
                                 Text(
-                                    "$completedCount / $totalDays машыгуу белгиленди",
+                                    s.workoutsMarked(completedCount, totalDays),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -185,15 +190,16 @@ fun ScheduleScreen(
                         ) {
                             Icon(Icons.Outlined.PlayArrow, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
-                            Text("Бүгүнкү сессияны баштоо", fontWeight = FontWeight.Bold)
+                            Text(s.startTodaySession, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
 
-            items(ProgramContent.WEEKS, key = { it.weekNumber }) { week ->
+            items(weeks, key = { it.weekNumber }) { week ->
                 WeekCard(
                     week = week,
+                    dayNames = dayNames,
                     completedKeys = uiState.completedDayKeys,
                     onToggleDay = { dayIdx -> onToggleDay(week.weekNumber, dayIdx) }
                 )
@@ -214,9 +220,9 @@ fun ScheduleScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Жеке өлчөө күндөлүгү", style = MaterialTheme.typography.titleMedium)
+                            Text(s.privateJournalTitle, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Күн сайын өлчөбөңүз — жумасына же 2 жумада 1 жолу бирдей шартта жетиштүү.",
+                                s.privateJournalSub,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -231,7 +237,7 @@ fun ScheduleScreen(
                         ) {
                             Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Кошуу")
+                            Text(s.addBtn)
                         }
                     }
                 }
@@ -265,12 +271,12 @@ fun ScheduleScreen(
                             )
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                "Азырынча жазуу жок",
+                                s.noEntriesTitle,
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                "Биринчи өлчөөнү кошуңуз — баары телефонуңузда гана купуя сакталат.",
+                                s.noEntriesSub,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -303,9 +309,11 @@ fun ScheduleScreen(
 @Composable
 private fun WeekCard(
     week: WeekSchedule,
+    dayNames: List<String>,
     completedKeys: Set<String>,
     onToggleDay: (Int) -> Unit
 ) {
+    val s = LocalAppStrings.current
     val weekDoneCount = week.workoutDayIndices.count { completedKeys.contains("w${week.weekNumber}_d$it") }
     val allWeekDone = weekDoneCount == week.workoutDayIndices.size
 
@@ -329,7 +337,7 @@ private fun WeekCard(
                     Text(week.title, style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.width(8.dp))
                     PillBadge(
-                        text = "Желкинг: ${week.jelqRange}",
+                        text = s.jelqLabel(week.jelqRange),
                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -346,7 +354,7 @@ private fun WeekCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                ProgramContent.DAY_SHORT_NAMES.forEachIndexed { dayIdx, label ->
+                dayNames.forEachIndexed { dayIdx, label ->
                     val isWorkoutDay = dayIdx in week.workoutDayIndices
                     val isDone = completedKeys.contains("w${week.weekNumber}_d$dayIdx")
                     Column(
@@ -377,18 +385,18 @@ private fun WeekCard(
                             when {
                                 isDone -> Icon(
                                     Icons.Outlined.Check,
-                                    contentDescription = "Аткарылды",
+                                    contentDescription = s.doneLabel,
                                     tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 isWorkoutDay -> Text(
-                                    "М",
+                                    s.workoutDayLetter,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 else -> Text(
-                                    "э",
+                                    s.restDayLetter,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                 )
@@ -416,7 +424,8 @@ private fun WeekCard(
 }
 
 @Composable
-private fun MeasurementChartCard(measurements: List<MeasurementEntity>) {
+private fun MeasurementChartCard(measurements: List<MeasurementItem>) {
+    val s = LocalAppStrings.current
     val lenColor = MaterialTheme.colorScheme.primary
     val girthColor = MaterialTheme.colorScheme.secondary
     val gridColor = MaterialTheme.colorScheme.outlineVariant
@@ -433,17 +442,17 @@ private fun MeasurementChartCard(measurements: List<MeasurementEntity>) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Өзгөрүү графиги", style = MaterialTheme.typography.titleMedium)
+                Text(s.progressChartTitle, style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).background(lenColor, CircleShape))
                         Spacer(Modifier.width(4.dp))
-                        Text("Узундук", style = MaterialTheme.typography.labelSmall)
+                        Text(s.lengthLabel, style = MaterialTheme.typography.labelSmall)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).background(girthColor, CircleShape))
                         Spacer(Modifier.width(4.dp))
-                        Text("Жоондук", style = MaterialTheme.typography.labelSmall)
+                        Text(s.girthLabel, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -491,9 +500,10 @@ private fun MeasurementChartCard(measurements: List<MeasurementEntity>) {
 
 @Composable
 private fun MeasurementRowCard(
-    item: MeasurementEntity,
+    item: MeasurementItem,
     onDelete: () -> Unit
 ) {
+    val s = LocalAppStrings.current
     val dateStr = remember(item.recordedAtMillis) {
         SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(item.recordedAtMillis))
     }
@@ -515,13 +525,13 @@ private fun MeasurementRowCard(
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
-                        "Узундук: ${item.lengthCm} см",
+                        "${s.lengthLabel}: ${item.lengthCm} ${s.cmShort}",
                         style = MaterialTheme.typography.titleMedium,
                         fontFamily = JetBrainsMonoFamily,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        "Жоондук: ${item.girthCm} см",
+                        "${s.girthLabel}: ${item.girthCm} ${s.cmShort}",
                         style = MaterialTheme.typography.titleMedium,
                         fontFamily = JetBrainsMonoFamily,
                         color = MaterialTheme.colorScheme.secondary
@@ -535,7 +545,7 @@ private fun MeasurementRowCard(
             IconButton(onClick = onDelete) {
                 Icon(
                     Icons.Outlined.DeleteOutline,
-                    contentDescription = "Өчүрүү",
+                    contentDescription = s.delete,
                     tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
                 )
             }
@@ -548,6 +558,7 @@ private fun AddMeasurementDialog(
     onDismiss: () -> Unit,
     onSave: (lengthCm: Float, girthCm: Float, note: String) -> Unit
 ) {
+    val s = LocalAppStrings.current
     var lengthText by remember { mutableStateOf("") }
     var girthText by remember { mutableStateOf("") }
     var noteText by remember { mutableStateOf("") }
@@ -555,13 +566,13 @@ private fun AddMeasurementDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Жаңы өлчөө") },
+        title = { Text(s.newMeasurementTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = lengthText,
                     onValueChange = { lengthText = it; showError = false },
-                    label = { Text("Узундугу (см)") },
+                    label = { Text(s.lengthInputLabel) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = showError && lengthText.replace(",", ".").toFloatOrNull() == null,
@@ -570,7 +581,7 @@ private fun AddMeasurementDialog(
                 OutlinedTextField(
                     value = girthText,
                     onValueChange = { girthText = it; showError = false },
-                    label = { Text("Жоондугу (см)") },
+                    label = { Text(s.girthInputLabel) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = showError && girthText.replace(",", ".").toFloatOrNull() == null,
@@ -579,13 +590,13 @@ private fun AddMeasurementDialog(
                 OutlinedTextField(
                     value = noteText,
                     onValueChange = { noteText = it },
-                    label = { Text("Эскертме (милдеттүү эмес)") },
+                    label = { Text(s.noteInputLabel) },
                     maxLines = 2,
                     modifier = Modifier.fillMaxWidth().testTag("measurement_note_input")
                 )
                 if (showError) {
                     Text(
-                        "Туура сан киргизиңиз (мисалы, 15.0)",
+                        s.invalidNumberError,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -605,11 +616,11 @@ private fun AddMeasurementDialog(
                 },
                 modifier = Modifier.testTag("measurement_save_button")
             ) {
-                Text("Сактоо")
+                Text(s.save)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Жокко чыгаруу") }
+            TextButton(onClick = onDismiss) { Text(s.cancel) }
         }
     )
 }

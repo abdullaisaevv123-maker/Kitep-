@@ -44,19 +44,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.AppLanguage
 import com.example.data.ExerciseInfo
-import com.example.data.ProgramContent
+import com.example.data.LocalAppStrings
+import com.example.data.LocalizedContent
 import com.example.ui.components.ExerciseDiagram
 import com.example.ui.components.PillBadge
 
 @Composable
 fun ExercisesScreen(
+    language: AppLanguage,
     onStartStepTimer: (Int) -> Unit,
     onStartFullSession: () -> Unit,
     onOpenBreathing: () -> Unit,
     contentPadding: PaddingValues
 ) {
-    var expandedId by remember { mutableStateOf<String?>(ProgramContent.EXERCISES.first().id.name) }
+    val s = LocalAppStrings.current
+    val exercises = remember(language) { LocalizedContent.exercises(language) }
+    var expandedId by remember { mutableStateOf<String?>(exercises.first().id.name) }
 
     LazyColumn(
         modifier = Modifier
@@ -73,12 +78,12 @@ fun ExercisesScreen(
         item {
             Column {
                 Text(
-                    "Көнүгүүлөр",
+                    s.exercisesTitle,
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    "Ар бир кадамды шашпай, оорусуз аткарыңыз",
+                    s.exercisesSubtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -102,13 +107,13 @@ fun ExercisesScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Толук сессия таймери",
+                            s.fullSessionTimerTitle,
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            "10 → 5 → 10 → 3 мүн (авто-алмашуу)",
+                            s.fullSessionTimerSub,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.86f)
                         )
@@ -127,14 +132,14 @@ fun ExercisesScreen(
                     ) {
                         Icon(Icons.Outlined.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(4.dp))
-                        Text("Баштоо", fontWeight = FontWeight.Bold)
+                        Text(s.start, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
 
         // 4 Exercise Cards
-        items(ProgramContent.EXERCISES, key = { it.id.name }) { ex ->
+        items(exercises, key = { it.id.name }) { ex ->
             val isExpanded = expandedId == ex.id.name
             ExerciseDetailCard(
                 exercise = ex,
@@ -176,17 +181,17 @@ fun ExercisesScreen(
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("4-7-8 дем алуу", style = MaterialTheme.typography.titleMedium)
+                            Text(s.breathingTitle, style = MaterialTheme.typography.titleMedium)
                             Spacer(Modifier.width(8.dp))
                             PillBadge(
-                                text = "Стресске каршы",
+                                text = s.breathingBadge,
                                 containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
                                 contentColor = MaterialTheme.colorScheme.tertiary
                             )
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "4 сек дем алуу • 7 сек кармоо • 8 сек чыгаруу (III бөлүмдөн)",
+                            s.breathingSub,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -204,6 +209,7 @@ private fun ExerciseDetailCard(
     onToggleExpand: () -> Unit,
     onStartTimer: () -> Unit
 ) {
+    val s = LocalAppStrings.current
     Card(
         onClick = onToggleExpand,
         shape = RoundedCornerShape(22.dp),
@@ -232,7 +238,7 @@ private fun ExerciseDetailCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        PillBadge(text = "${exercise.durationMinutes} мүн")
+                        PillBadge(text = "${exercise.durationMinutes} ${s.minShort}")
                         PillBadge(
                             text = exercise.levelRange,
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -249,7 +255,7 @@ private fun ExerciseDetailCard(
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    contentDescription = if (expanded) "Жыйноо" else "Ачуу",
+                    contentDescription = if (expanded) s.collapseLabel else s.expandLabel,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -313,7 +319,7 @@ private fun ExerciseDetailCard(
                     ) {
                         Icon(Icons.Outlined.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Таймерди ачуу (${exercise.durationMinutes} мүн)", fontWeight = FontWeight.SemiBold)
+                        Text(s.openTimerBtn(exercise.durationMinutes), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
